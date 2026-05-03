@@ -1,0 +1,2080 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PSS Trust — Voucher Management System</title>
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* ══════════════════════════════════════════════
+CSS VARIABLES — Light & Dark Mode
+══════════════════════════════════════════════ */
+:root {
+--bg: #f0f4f8;
+--bg2: #ffffff;
+--bg3: #e8f5f3;
+--card: #ffffff;
+--border: #b2dfdb;
+--border2: #d1e8e6;
+--txt: #0f1e2d;
+--txt2: #004d40;
+--txt3: #6b7280;
+--teal: #00796b;
+--teal2: #004d40;
+--teal-light: #b2dfdb;
+--blue: #0b3d91;
+--blue2: #1a56c4;
+--yellow: #fef08a;
+--red: #ef4444;
+--orange: #f97316;
+--green: #22c55e;
+--shadow: 0 2px 12px rgba(0,77,64,0.10);
+--shadow2: 0 4px 24px rgba(0,77,64,0.15);
+--r: 10px;
+--header-h: 52px;
+--form-w: 320px;
+--transition: all 0.25s ease;
+--font: 'Segoe UI', system-ui, sans-serif;
+}
+[data-theme="dark"] {
+--bg: #0d1117;
+--bg2: #161b22;
+--bg3: #0d2318;
+--card: #1c2333;
+--border: #2d4a46;
+--border2: #1e3530;
+--txt: #e6edf3;
+--txt2: #7ee8d8;
+--txt3: #8b949e;
+--teal: #26c6a8;
+--teal2: #7ee8d8;
+--teal-light: #1e3a35;
+--blue: #58a6ff;
+--blue2: #79c0ff;
+--yellow: #d4b500;
+--shadow: 0 2px 12px rgba(0,0,0,0.35);
+--shadow2: 0 4px 24px rgba(0,0,0,0.5);
+}
+/* ══════════════════════════════════════════════
+RESET & BASE
+══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+font-family: var(--font);
+background: var(--bg);
+color: var(--txt);
+height: 100vh;
+overflow: hidden;
+transition: background 0.3s, color 0.3s;
+}
+/* ══════════════════════════════════════════════
+TOAST NOTIFICATIONS
+══════════════════════════════════════════════ */
+#toastContainer {
+position: fixed; top: 16px; right: 16px; z-index: 99999;
+display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.toast {
+display: flex; align-items: center; gap: 10px;
+padding: 12px 16px; border-radius: 8px; min-width: 260px; max-width: 360px;
+font-size: 13px; font-weight: 600; color: #fff;
+box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+animation: toastIn 0.3s ease, toastOut 0.4s ease 2.6s forwards;
+pointer-events: all; cursor: pointer;
+}
+.toast.success { background: linear-gradient(135deg, #00796b, #00897b); }
+.toast.error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.toast.info { background: linear-gradient(135deg, #0b3d91, #1a56c4); }
+.toast.warn { background: linear-gradient(135deg, #f97316, #ea580c); }
+@keyframes toastIn { from { opacity:0; transform: translateX(40px); } to { opacity:1;
+transform:none; } }
+@keyframes toastOut { from { opacity:1; } to { opacity:0; transform: translateX(40px); } }
+/* ══════════════════════════════════════════════
+LOGIN PAGE
+══════════════════════════════════════════════ */
+#loginPage {
+position: fixed; inset: 0; display: flex;
+align-items: center; justify-content: center;
+background: linear-gradient(135deg, #e0f2f1 0%, #e8f4fd 100%);
+z-index: 10000;
+}
+[data-theme="dark"] #loginPage {
+background: linear-gradient(135deg, #0d1f1c 0%, #0d1429 100%);
+}
+.login-box {
+background: var(--card); padding: 48px 44px; border-radius: 16px;
+box-shadow: 0 20px 60px rgba(0,0,0,0.15); width: 380px;
+text-align: center; border: 1.5px solid var(--border);
+}
+.login-logo { width: 72px; height: 72px; object-fit: contain; margin-bottom: 14px; }
+.login-box h2 { font-weight: 800; font-size: 20px; color: var(--blue); margin-bottom: 6px; }
+.login-box p { color: var(--txt3); font-size: 12px; margin-bottom: 24px; }
+.login-field { text-align: left; margin-bottom: 16px; }
+.login-field label { display: block; font-weight: 600; font-size: 12px; color: var(--txt2);
+margin-bottom: 6px; }
+.login-field input {
+width: 100%; padding: 10px 12px; border-radius: 6px;
+border: 1.5px solid var(--border); font-size: 14px;
+background: var(--bg3); color: var(--txt); outline: none;
+transition: border-color 0.2s;
+}
+.login-field input:focus { border-color: var(--teal); }
+.login-btn-main {
+width: 100%; padding: 12px; background: linear-gradient(135deg, var(--teal), var(--blue));
+border: none; border-radius: 8px; color: #fff; font-weight: 700;
+font-size: 15px; cursor: pointer; transition: opacity 0.2s;
+}
+.login-btn-main:hover { opacity: 0.9; }
+#loginError { color: var(--red); font-size: 12px; font-weight: 600; min-height: 16px; margin-top:
+10px; }
+.login-roles { display: flex; gap: 8px; margin-top: 16px; justify-content: center; }
+.role-chip {
+font-size: 11px; padding: 3px 10px; border-radius: 20px;
+border: 1px solid var(--border); color: var(--txt3); cursor: pointer;
+transition: all 0.2s;
+}
+.role-chip:hover { background: var(--bg3); color: var(--teal); border-color: var(--teal); }
+/* ══════════════════════════════════════════════
+MAIN LAYOUT
+══════════════════════════════════════════════ */
+#mainPage { display: none; flex-direction: column; height: 100vh; }
+/* ── Top Header ── */
+.topbar {
+display: flex; align-items: center; justify-content: space-between;
+padding: 0 16px; height: var(--header-h); flex-shrink: 0;
+background: var(--card); border-bottom: 1.5px solid var(--border);
+box-shadow: var(--shadow);
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; }
+.topbar-logo { display: inline-block; font-weight: 900; font-size: 15px; color: #000;
+background: var(--yellow); padding: 3px 14px; border-radius: 4px; letter-spacing: 0.3px;
+text-decoration: underline; text-underline-offset: 3px; white-space: nowrap;
+}
+[data-theme="dark"] .topbar-logo { color: #000; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.topbar-btn {
+padding: 5px 12px; border-radius: 6px; border: 1.5px solid var(--border);
+background: var(--bg3); color: var(--txt2); font-size: 12px; font-weight: 600;
+cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 5px;
+}
+.topbar-btn:hover { background: var(--teal-light); border-color: var(--teal); }
+#darkToggleBtn { font-size: 14px; }
+.user-badge {
+display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+color: var(--txt2); padding: 4px 10px; border-radius: 20px;
+background: var(--bg3); border: 1px solid var(--border);
+}
+.role-badge {
+font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 700;
+background: var(--teal); color: #fff;
+}
+.logout-btn {
+padding: 5px 12px; background: var(--red); color: #fff; border: none;
+border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+transition: opacity 0.2s;
+}
+.logout-btn:hover { opacity: 0.85; }
+.session-timer {
+font-size: 11px; color: var(--txt3); display: flex; align-items: center; gap: 4px;
+}
+.ist-clock {
+font-size: 12px; font-weight: 700; color: var(--teal);
+background: var(--bg3); border: 1px solid var(--border);
+border-radius: 6px; padding: 3px 10px; letter-spacing: 0.5px;
+display: flex; align-items: center; gap: 5px;
+}
+.ist-clock .ist-label {
+font-size: 9px; font-weight: 600; color: var(--txt3); letter-spacing: 0.3px;
+}
+/* ── Nav Tabs ── */
+.nav-tabs {
+display: flex; gap: 2px; padding: 6px 16px 0;
+background: var(--card); border-bottom: 1.5px solid var(--border);
+flex-shrink: 0;
+}
+.nav-tab {
+padding: 7px 16px; font-size: 12px; font-weight: 600; cursor: pointer;
+border: none; background: none; color: var(--txt3); border-radius: 6px 6px 0 0;
+transition: var(--transition); border-bottom: 2.5px solid transparent;
+display: flex; align-items: center; gap: 6px;
+}
+.nav-tab:hover { color: var(--teal); background: var(--bg3); }
+.nav-tab.active { color: var(--teal); border-bottom-color: var(--teal); font-weight: 700; }
+/* ── Content Area ── */
+.content-area { flex: 1 1 0; overflow: hidden; display: flex; min-height: 0; }
+.tab-panel { display: none; flex: 1; overflow: hidden; }
+.tab-panel.active { display: flex; }
+/* ══════════════════════════════════════════════
+DASHBOARD TAB — Improved
+══════════════════════════════════════════════ */
+#dashTab {
+flex-direction: column; padding: 16px 20px; gap: 14px; overflow-y: auto;
+background: var(--bg); align-items: center;
+}
+.dash-inner {
+width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 14px;
+}
+.dash-header-row {
+display: flex; align-items: center; justify-content: space-between;
+background: linear-gradient(135deg, var(--teal) 0%, var(--blue) 100%);
+border-radius: 12px; padding: 16px 22px; color: #fff; flex-shrink: 0;
+}
+.dash-header-row h2 { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+.dash-header-row p { font-size: 11px; opacity: 0.85; margin-top: 3px; }
+.dash-header-meta { text-align: right; font-size: 11px; opacity: 0.85; }
+.dash-cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; flex-shrink: 0; }
+.dash-card {
+background: var(--card); border-radius: 12px; padding: 16px 18px;
+border: 1.5px solid var(--border); box-shadow: var(--shadow);
+display: flex; align-items: center; gap: 14px; transition: var(--transition);
+position: relative; overflow: hidden;
+}
+.dash-card::after {
+content: ''; position: absolute; right: -10px; bottom: -10px;
+width: 60px; height: 60px; border-radius: 50%; opacity: 0.07;
+}
+.dash-card.c-teal::after { background: var(--teal); }
+.dash-card.c-blue::after { background: var(--blue); }
+.dash-card.c-orange::after { background: var(--orange); }
+.dash-card.c-green::after { background: var(--green); }
+.dash-card:hover { box-shadow: var(--shadow2); transform: translateY(-2px); }
+.dash-icon {
+width: 46px; height: 46px; border-radius: 12px;
+display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+}
+.dash-icon.teal { background: #e0f2f1; }
+.dash-icon.blue { background: #dbeafe; }
+.dash-icon.orange { background: #ffedd5; }
+.dash-icon.green { background: #dcfce7; }
+[data-theme="dark"] .dash-icon.teal { background: #1e3a35; }
+[data-theme="dark"] .dash-icon.blue { background: #1a2a4a; }
+[data-theme="dark"] .dash-icon.orange { background: #3a1e0d; }
+[data-theme="dark"] .dash-icon.green { background: #0f2d1a; }
+.dash-card-info { flex: 1; min-width: 0; }
+.dash-num { font-size: 24px; font-weight: 900; color: var(--txt); line-height: 1.1; }
+.dash-lbl { font-size: 11px; color: var(--txt3); font-weight: 600; margin-top: 3px; white-space:
+nowrap; }
+.dash-trend { font-size: 10px; font-weight: 700; margin-top: 4px; }
+.dash-trend.up { color: var(--green); }
+.dash-trend.neutral { color: var(--txt3); }
+.dash-charts { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+.dash-chart-card {
+background: var(--card); border-radius: 12px; padding: 16px 18px;
+border: 1.5px solid var(--border); box-shadow: var(--shadow);
+}
+.dash-chart-card h4 {
+font-size: 13px; font-weight: 700; color: var(--txt2); margin-bottom: 14px;
+display: flex; align-items: center; gap: 7px;
+}
+.dash-chart-card h4 .chart-title-badge {
+margin-left: auto; font-size: 10px; padding: 2px 8px; border-radius: 10px;
+background: var(--bg3); color: var(--teal); font-weight: 700; border: 1px solid var(--border);
+}
+.bar-chart { display: flex; gap: 8px; align-items: flex-end; height: 120px; }
+.bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.bar { width: 100%; border-radius: 5px 5px 0 0; transition: height 0.5s ease; min-height: 2px;
+background: var(--teal); }
+.bar-label { font-size: 10px; color: var(--txt3); font-weight: 600; white-space: nowrap; }
+.bar-val { font-size: 10px; color: var(--txt2); font-weight: 700; }
+.pie-wrap { display: flex; gap: 18px; align-items: center; }
+.pie-legend { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.legend-pct { margin-left: auto; font-weight: 700; color: var(--txt2); font-size: 11px; }
+.dash-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dash-recent-card {
+background: var(--card); border-radius: 12px; padding: 16px 18px;
+border: 1.5px solid var(--border); box-shadow: var(--shadow);
+}
+.dash-recent-card h4 { font-size: 13px; font-weight: 700; color: var(--txt2); margin-bottom: 12px;
+display: flex; align-items: center; gap: 7px; }
+.recent-list { display: flex; flex-direction: column; gap: 8px; }
+.recent-item {
+display: flex; align-items: center; gap: 10px;
+padding: 8px 10px; border-radius: 8px; background: var(--bg3); border: 1px solid
+var(--border2);
+transition: var(--transition); font-size: 12px;
+}
+.recent-item:hover { border-color: var(--teal); }
+.recent-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.recent-name { flex: 1; font-weight: 600; color: var(--txt); overflow: hidden; white-space: nowrap;
+text-overflow: ellipsis; }
+.recent-amt { font-weight: 800; color: var(--teal); }
+.recent-date { font-size: 10px; color: var(--txt3); }
+.dash-status-card {
+background: var(--card); border-radius: 12px; padding: 16px 18px;
+border: 1.5px solid var(--border); box-shadow: var(--shadow);
+}
+.dash-status-card h4 { font-size: 13px; font-weight: 700; color: var(--txt2); margin-bottom: 12px;
+display: flex; align-items: center; gap: 7px; }
+.status-bars { display: flex; flex-direction: column; gap: 10px; }
+.status-bar-row { display: flex; flex-direction: column; gap: 4px; }
+.status-bar-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600;
+}
+.status-bar-track { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.status-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.backup-banner {
+background: linear-gradient(135deg, #fef3c7, #fde68a);
+border: 1.5px solid #fbbf24; border-radius: 10px;
+padding: 10px 16px; display: flex; align-items: center; gap: 10px;
+font-size: 12px; font-weight: 600; color: #92400e; flex-shrink: 0;
+}
+[data-theme="dark"] .backup-banner {
+background: #2a1f00; border-color: #92400e; color: #fbbf24;
+}
+.backup-banner-btn {
+margin-left: auto; padding: 5px 12px; background: #f59e0b; border: none;
+border-radius: 6px; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer;
+}
+@media (max-width: 768px) {
+.dash-cards { grid-template-columns: repeat(2,1fr); }
+.dash-charts { grid-template-columns: 1fr; }
+.dash-bottom { grid-template-columns: 1fr; }
+}
+/* ══════════════════════════════════════════════
+VOUCHER TAB (Form + Records)
+══════════════════════════════════════════════ */
+#voucherTab { flex-direction: row; background: var(--bg); padding: 10px 14px; gap: 12px;
+overflow: hidden; }
+/* Form Panel */
+.form-panel {
+width: var(--form-w); flex-shrink: 0;
+background: #b2dfdb; border-radius: var(--r);
+border: 1.5px solid #80cbc4; overflow-y: auto;
+padding: 12px 14px; display: flex; flex-direction: column;
+}
+[data-theme="dark"] .form-panel {
+background: #0d2a26; border-color: #1e4a44;
+}
+.form-header { text-align: center; margin-bottom: 10px; }
+.form-logo { width: 44px; height: 44px; object-fit: contain; margin-bottom: 4px; }
+.form-title { font-weight: 800; font-size: 14px; color: #004d40; }
+.form-sub { font-size: 10px; color: #00695c; font-weight: 600; margin: 2px 0; }
+[data-theme="dark"] .form-title { color: var(--txt2); }
+[data-theme="dark"] .form-sub { color: var(--teal); }
+label.fl {
+display: block; font-size: 12px; font-weight: 600; color: #004d40;
+margin-bottom: 3px; margin-top: 6px;
+}
+[data-theme="dark"] label.fl { color: var(--teal2); }
+.vf-input, .vf-select, .vf-textarea {
+width: 100%; padding: 4px 8px; border-radius: 5px;
+border: 1px solid #00695c; font-size: 12px;
+background: #e0f2f1; color: #004d40;
+outline: none; transition: border-color 0.2s; font-family: var(--font);
+}
+[data-theme="dark"] .vf-input, [data-theme="dark"] .vf-select, [data-theme="dark"] .vf-textarea {
+background: #0f2a26; border-color: #1e4a44; color: var(--txt);
+}
+.vf-input:focus, .vf-select:focus, .vf-textarea:focus { border-color: #004d40; background:
+#b2dfdb; }
+[data-theme="dark"] .vf-input:focus, [data-theme="dark"] .vf-select:focus { border-color:
+var(--teal); background: #0d1e1b; }
+.vf-input.invalid, .vf-select.invalid { border-color: var(--red) !important; }
+.form-row2 { display: flex; gap: 7px; }
+.form-row2 > * { flex: 1; min-width: 0; }
+/* Status selector */
+.status-row { display: flex; gap: 5px; margin-top: 6px; }
+.status-btn {
+flex: 1; padding: 4px 0; border-radius: 5px; border: 1.5px solid var(--border);
+font-size: 11px; font-weight: 700; cursor: pointer; background: var(--card);
+color: var(--txt3); transition: var(--transition);
+}
+.status-btn.active.draft { background: #fef9c3; border-color: #eab308; color: #92400e; }
+.status-btn.active.pending { background: #fed7aa; border-color: #f97316; color: #7c2d12; }
+.status-btn.active.approved { background: #dcfce7; border-color: #22c55e; color: #14532d; }
+[data-theme="dark"] .status-btn.active.draft { background: #2a1e00; color: #fbbf24; }
+[data-theme="dark"] .status-btn.active.pending { background: #2a1100; color: #fb923c; }
+[data-theme="dark"] .status-btn.active.approved { background: #0f2a14; color: #4ade80; }
+.btn-group-form { display: flex; gap: 7px; margin-top: 10px; }
+.btn-submit {
+flex: 2; padding: 7px 0; background: #00796b; color: #fff;
+border: none; border-radius: 6px; font-weight: 700; font-size: 13px;
+cursor: pointer; transition: background 0.2s;
+}
+.btn-submit:hover { background: #004d40; }
+.btn-reset {
+flex: 1; padding: 7px 0; background: #e0f2f1; color: #004d40;
+border: 1px solid #00695c; border-radius: 6px; font-weight: 600; font-size: 12px;
+cursor: pointer;
+}
+/* Records Panel */
+.records-panel {
+flex: 1 1 0; min-width: 0; background: var(--card); border-radius: var(--r);
+border: 1.5px solid var(--border); display: flex; flex-direction: column;
+overflow: hidden; padding: 10px 12px;
+}
+.records-toolbar {
+display: flex; gap: 7px; align-items: center; flex-wrap: wrap;
+margin-bottom: 7px; flex-shrink: 0;
+}
+.records-toolbar h3 { font-size: 14px; font-weight: 800; color: var(--txt2); margin-right: auto; }
+.toolbar-btn {
+padding: 5px 12px; border-radius: 6px; border: none; font-weight: 700;
+font-size: 12px; cursor: pointer; transition: var(--transition);
+display: flex; align-items: center; gap: 5px;
+}
+.btn-excel { background: #22c55e; color: #fff; }
+.btn-excel:hover { background: #16a34a; }
+.btn-pdf-bulk { background: #0b3d91; color: #fff; }
+.btn-pdf-bulk:hover { background: #1a56c4; }
+/* Filters row */
+.filter-row {
+display: flex; gap: 7px; align-items: center; flex-wrap: wrap;
+margin-bottom: 7px; flex-shrink: 0;
+}
+.filter-input {
+padding: 5px 9px; border-radius: 5px; border: 1.5px solid var(--border);
+font-size: 12px; background: var(--bg3); color: var(--txt); outline: none;
+transition: border-color 0.2s; font-family: var(--font);
+}
+.filter-input:focus { border-color: var(--teal); }
+.search-bar { flex: 1 1 180px; min-width: 140px; }
+.filter-select { width: 120px; }
+.filter-date { width: 110px; }
+.clear-filter-btn {
+padding: 5px 10px; border-radius: 5px; border: 1.5px solid var(--border);
+background: var(--bg); color: var(--txt3); font-size: 12px; cursor: pointer;
+font-weight: 600; transition: var(--transition);
+}
+.clear-filter-btn:hover { border-color: var(--red); color: var(--red); }
+/* Table */
+.table-wrap { flex: 1 1 0; overflow: auto; min-height: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 900px; }
+thead th {
+background: #004d40; color: #fff; padding: 6px 8px; text-align: left;
+white-space: nowrap; position: sticky; top: 0; z-index: 1;
+cursor: pointer; user-select: none;
+}
+thead th:hover { background: #00695c; }
+thead th .sort-icon { font-size: 10px; margin-left: 3px; opacity: 0.7; }
+tbody tr { border-bottom: 1px solid var(--border2); transition: background 0.15s; }
+tbody tr:nth-child(even) { background: var(--bg3); }
+tbody tr:hover { background: var(--teal-light); }
+[data-theme="dark"] tbody tr:nth-child(even) { background: #111e1c; }
+[data-theme="dark"] tbody tr:hover { background: #1a3530; }
+tbody td { padding: 5px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+max-width: 160px; }
+/* Status badge */
+.status-chip {
+padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700;
+display: inline-block;
+}
+.status-chip.draft { background: #fef9c3; color: #92400e; }
+.status-chip.pending { background: #fed7aa; color: #7c2d12; }
+.status-chip.approved { background: #dcfce7; color: #14532d; }
+[data-theme="dark"] .status-chip.draft { background: #2a1e00; color: #fbbf24; }
+[data-theme="dark"] .status-chip.pending { background: #2a1100; color: #fb923c; }
+[data-theme="dark"] .status-chip.approved { background: #0f2a14; color: #4ade80; }
+.record-link { color: var(--teal); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.del-btn {
+padding: 3px 8px; background: var(--red); color: #fff; border: none;
+border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; margin-right: 3px;
+}
+.dup-btn {
+padding: 3px 8px; background: #6366f1; color: #fff; border: none;
+border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.del-btn:hover { background: #b91c1c; }
+.dup-btn:hover { background: #4f46e5; }
+/* Empty state */
+.empty-state {
+flex: 1; display: flex; flex-direction: column; align-items: center;
+justify-content: center; color: var(--txt3); gap: 8px; padding: 40px;
+}
+.empty-state i { font-size: 40px; opacity: 0.3; }
+.empty-state p { font-size: 13px; font-weight: 600; }
+/* ══════════════════════════════════════════════
+MODAL
+══════════════════════════════════════════════ */
+.modal-overlay {
+position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+display: flex; align-items: center; justify-content: center; z-index: 9000;
+}
+.modal-box {
+background: var(--card); border-radius: 12px; padding: 28px 32px;
+min-width: 280px; max-width: 360px; text-align: center;
+box-shadow: 0 20px 60px rgba(0,0,0,0.3); border: 1.5px solid var(--border);
+}
+.modal-icon { font-size: 36px; margin-bottom: 10px; }
+.modal-box h3 { font-size: 16px; font-weight: 800; color: var(--txt2); margin-bottom: 8px; }
+.modal-box p { font-size: 13px; color: var(--txt3); margin-bottom: 18px; }
+.modal-btns { display: flex; gap: 10px; justify-content: center; }
+.modal-btn {
+padding: 8px 20px; border-radius: 7px; border: none; font-weight: 700;
+font-size: 13px; cursor: pointer; transition: opacity 0.2s;
+}
+.modal-btn.primary { background: var(--teal); color: #fff; }
+.modal-btn.secondary { background: var(--bg3); color: var(--txt2); border: 1.5px solid
+var(--border); }
+.modal-btn:hover { opacity: 0.85; }
+/* ══════════════════════════════════════════════
+CHATBOT
+══════════════════════════════════════════════ */
+#chatBtn {
+position: fixed; bottom: 22px; right: 22px; z-index: 8000;
+width: 54px; height: 54px; border-radius: 50%;
+background: linear-gradient(135deg, #00796b, #0b3d91); border: none;
+cursor: pointer; box-shadow: 0 4px 18px rgba(0,0,0,0.25);
+display: flex; align-items: center; justify-content: center;
+transition: transform 0.2s, box-shadow 0.2s;
+}
+#chatBtn:hover { transform: scale(1.1); box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+#chatBtn svg { width: 26px; height: 26px; fill: #fff; }
+#chatBadge {
+position: absolute; top: -2px; right: -2px; width: 16px; height: 16px;
+background: var(--red); border-radius: 50%; font-size: 9px; font-weight: 800;
+color: #fff; display: flex; align-items: center; justify-content: center;
+border: 2px solid var(--bg); display: none;
+}
+#chatWindow {
+position: fixed; bottom: 88px; right: 22px; z-index: 8001;
+width: 360px; height: 520px;
+background: var(--card); border-radius: 16px;
+box-shadow: 0 8px 40px rgba(0,77,64,0.2);
+display: flex; flex-direction: column; overflow: hidden;
+border: 1.5px solid var(--border);
+transition: opacity 0.25s, transform 0.25s;
+transform-origin: bottom right;
+}
+#chatWindow.hidden { opacity: 0; pointer-events: none; transform: scale(0.9); }
+#chatHeader {
+background: linear-gradient(135deg, #00796b, #0b3d91);
+color: #fff; padding: 12px 14px;
+display: flex; align-items: center; gap: 9px; flex-shrink: 0;
+}
+.chat-avatar { width: 34px; height: 34px; border-radius: 50%;
+background: rgba(255,255,255,0.2); display: flex; align-items: center;
+justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.chat-info strong { display: block; font-size: 13px; font-weight: 800; }
+.chat-info span { font-size: 10px; opacity: 0.8; }
+.chat-online { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; flex-shrink: 0; }
+#chatCloseBtn { margin-left: auto; background: none; border: none; color: #fff; cursor: pointer;
+font-size: 18px; opacity: 0.8; }
+#chatCloseBtn:hover { opacity: 1; }
+#chatMinBtn { background: none; border: none; color: #fff; cursor: pointer; font-size: 20px;
+font-weight: 700; opacity: 0.8; margin-left: auto; line-height: 1; padding: 0 4px; }
+#chatMinBtn:hover { opacity: 1; }
+#chatWindow.minimized #chatMessages,
+#chatWindow.minimized .quick-chips,
+#chatWindow.minimized #chatInputRow { display: none; }
+#chatWindow.minimized { height: auto; border-radius: 12px; }
+#chatMessages { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction:
+column; gap: 8px; background: #f7fdfb; }
+[data-theme="dark"] #chatMessages { background: #0d1e1c; }
+.chat-msg { display: flex; gap: 7px; align-items: flex-end; max-width: 100%; }
+.chat-msg.user { flex-direction: row-reverse; }
+.chat-bubble { padding: 8px 12px; border-radius: 14px; font-size: 12px; line-height: 1.5;
+max-width: 80%; word-wrap: break-word; white-space: pre-wrap; }
+.chat-msg.bot .chat-bubble { background: #e0f2f1; color: #004d40; border-bottom-left-radius:
+4px; }
+.chat-msg.user .chat-bubble { background: linear-gradient(135deg,#00796b,#0b3d91); color:
+#fff; border-bottom-right-radius: 4px; }
+[data-theme="dark"] .chat-msg.bot .chat-bubble { background: #1a3530; color: var(--teal2); }
+.chat-icon { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: flex;
+align-items: center; justify-content: center; font-size: 13px; background: #b2dfdb; }
+.chat-msg.user .chat-icon { background: #dbeafe; }
+.chat-typing { display: flex; gap: 4px; align-items: center; padding: 6px 10px; }
+.chat-typing span { width: 6px; height: 6px; border-radius: 50%; background: #00796b;
+animation: bounce 1.1s infinite; }
+.chat-typing span:nth-child(2) { animation-delay: 0.18s; }
+.chat-typing span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes bounce { 0%,80%,100% { transform: translateY(0); opacity:0.5; } 40% { transform:
+translateY(-5px); opacity:1; } }
+/* Quick reply chips */
+.quick-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border-top: 1px solid
+var(--border); background: var(--card); flex-shrink: 0; }
+.quick-chip {
+padding: 4px 10px; border-radius: 14px; border: 1.5px solid var(--teal);
+color: var(--teal); font-size: 11px; font-weight: 600; cursor: pointer;
+background: none; transition: var(--transition); white-space: nowrap;
+}
+.quick-chip:hover { background: var(--teal); color: #fff; }
+#chatInputRow { display: flex; gap: 7px; padding: 8px 10px; border-top: 1px solid var(--border);
+background: var(--card); flex-shrink: 0; }
+#chatInput { flex: 1; padding: 7px 11px; border-radius: 20px; border: 1.5px solid var(--border);
+font-size: 12px; outline: none; color: var(--txt); background: var(--bg3); resize: none; font-family:
+var(--font); line-height: 1.4; }
+#chatInput:focus { border-color: var(--teal); }
+#chatSendBtn { width: 36px; height: 36px; border-radius: 50%; border: none; background:
+linear-gradient(135deg,#00796b,#0b3d91); color: #fff; cursor: pointer; display: flex; align-items:
+center; justify-content: center; flex-shrink: 0; transition: opacity 0.2s; }
+#chatSendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+#chatSendBtn svg { width: 16px; height: 16px; fill: #fff; }
+/* ══════════════════════════════════════════════
+KEYBOARD SHORTCUT HINT
+══════════════════════════════════════════════ */
+.kbd-hint {
+font-size: 10px; color: var(--txt3); display: flex; align-items: center; gap: 4px;
+}
+kbd {
+background: var(--bg3); border: 1px solid var(--border); border-radius: 3px;
+padding: 1px 5px; font-size: 10px; font-family: monospace; color: var(--txt2);
+}
+/* ══════════════════════════════════════════════
+RESPONSIVE
+══════════════════════════════════════════════ */
+@media (max-width: 768px) {
+:root { --form-w: 100%; }
+#voucherTab { flex-direction: column; overflow-y: auto; }
+.form-panel { width: 100%; height: auto; overflow: visible; flex-shrink: 0; }
+.records-panel { min-height: 300px; }
+.dash-cards { grid-template-columns: repeat(2,1fr); }
+.dash-charts { grid-template-columns: 1fr; }
+#chatWindow { width: calc(100vw - 20px); right: 10px; }
+.topbar-logo { font-size: 12px; padding: 3px 8px; }
+.filter-row { flex-direction: column; align-items: stretch; }
+}
+</style>
+</head>
+<body>
+<!-- ═══════════ TOAST CONTAINER ═══════════ -->
+<div id="toastContainer"></div>
+<!-- ═══════════ LOGIN PAGE ═══════════ -->
+<div id="loginPage">
+<div class="login-box">
+<img class="pss-logo login-logo" alt="PSS Trust Logo">
+<h2>PSS Trust — VMS</h2>
+<form id="loginForm" novalidate>
+<div class="login-field">
+<label>Username</label>
+<input type="text" id="username" autocomplete="username" placeholder="Enter
+username">
+</div>
+<div class="login-field">
+<label>Password</label>
+<input type="password" id="password" autocomplete="current-password"
+placeholder="Enter password">
+</div>
+<div id="loginError"></div>
+<button type="submit" class="login-btn-main">Login <i class="fa fa-arrow-right"
+style="margin-left:6px;font-size:12px;"></i></button>
+</form>
+</div>
+</div>
+<!-- ═══════════ MAIN PAGE ═══════════ -->
+<div id="mainPage">
+<!-- Top Bar -->
+<div class="topbar">
+<div class="topbar-left">
+<div class="topbar-logo">Voucher Management System (VMS)</div>
+</div>
+<div class="topbar-right">
+<div class="ist-clock"><i class="fa fa-clock"
+style="color:var(--teal);font-size:11px;"></i><span id="istClock">--:--:--</span><span
+class="ist-label">IST</span></div>
+<div class="user-badge">
+<i class="fa fa-user-circle"></i>
+<span id="currentUserLabel">admin</span>
+<span class="role-badge" id="currentRoleBadge">Admin</span>
+</div>
+<button class="topbar-btn" id="darkToggleBtn" title="Toggle Dark Mode">🌙</button>
+<button class="topbar-btn" id="changePassBtn" title="Change Password"><i class="fa
+fa-key"></i></button>
+<button class="logout-btn" id="logoutBtn"><i class="fa fa-sign-out-alt"></i> Logout</button>
+</div>
+</div>
+<!-- Nav Tabs -->
+<div class="nav-tabs">
+<button class="nav-tab active" data-tab="dashTab"><i class="fa fa-chart-bar"></i>
+Dashboard</button>
+<button class="nav-tab" data-tab="voucherTab"><i class="fa fa-file-invoice"></i>
+Vouchers</button>
+</div>
+<!-- Content -->
+<div class="content-area">
+<!-- ─── DASHBOARD TAB ─── -->
+<div id="dashTab" class="tab-panel active">
+<div class="dash-inner">
+<!-- Backup Banner -->
+<div id="backupBanner" class="backup-banner" style="display:none;">
+<i class="fa fa-exclamation-triangle"></i>
+<span id="backupMsg">⚠️ Auto-backup reminder: Last export was over 7 days ago.
+Export your data now!</span>
+<button class="backup-banner-btn" onclick="exportExcel()">Export Now</button>
+<button
+style="margin-left:6px;background:none;border:none;color:#92400e;cursor:pointer;font-weight:7
+00;" onclick="document.getElementById('backupBanner').style.display='none'">✕</button>
+</div>
+<!-- Header Banner -->
+<div class="dash-header-row">
+<div>
+<h2><i class="fa fa-chart-bar" style="margin-right:8px;opacity:0.9;"></i>VMS
+Dashboard</h2>
+<p>Potukuchi Somasundara Social Welfare and Charitable Trust</p>
+</div>
+<div class="dash-header-meta">
+<div id="dashDateLabel" style="font-size:13px;font-weight:800;"></div>
+<div id="dashUserLabel" style="margin-top:2px;"></div>
+</div>
+</div>
+<!-- Stat Cards -->
+<div class="dash-cards" id="dashCards">
+<div class="dash-card c-teal">
+<div class="dash-icon teal"><i class="fa fa-receipt" style="color:#00796b;"></i></div>
+<div class="dash-card-info">
+<div class="dash-num" id="dcTotal">0</div>
+<div class="dash-lbl">Total Vouchers</div>
+<div class="dash-trend neutral" id="dcTotalTrend">—</div>
+</div>
+</div>
+<div class="dash-card c-blue">
+<div class="dash-icon blue"><i class="fa fa-indian-rupee-sign"
+style="color:#0b3d91;"></i></div>
+<div class="dash-card-info">
+<div class="dash-num" id="dcAmount">₹0</div>
+<div class="dash-lbl">Total Amount Spent</div>
+<div class="dash-trend neutral" id="dcAmtTrend">—</div>
+</div>
+</div>
+<div class="dash-card c-orange">
+<div class="dash-icon orange"><i class="fa fa-calendar"
+style="color:#f97316;"></i></div>
+<div class="dash-card-info">
+<div class="dash-num" id="dcMonth">0</div>
+<div class="dash-lbl">This Month</div>
+<div class="dash-trend neutral" id="dcMonthTrend">current month</div>
+</div>
+</div>
+<div class="dash-card c-green">
+<div class="dash-icon green"><i class="fa fa-check-circle"
+style="color:#22c55e;"></i></div>
+<div class="dash-card-info">
+<div class="dash-num" id="dcApproved">0</div>
+<div class="dash-lbl">Approved</div>
+<div class="dash-trend neutral" id="dcApprovedTrend">—</div>
+</div>
+</div>
+</div>
+<!-- Charts Row -->
+<div class="dash-charts">
+<div class="dash-chart-card">
+<h4><i class="fa fa-chart-column" style="color:var(--teal);"></i>Monthly Spending
+<span class="chart-title-badge">Last 6 Months</span>
+</h4>
+<div class="bar-chart" id="barChart"></div>
+</div>
+<div class="dash-chart-card">
+<h4><i class="fa fa-chart-pie" style="color:var(--teal);"></i>Payment Mode
+Breakdown</h4>
+<div class="pie-wrap">
+<svg id="pieChart" width="110" height="110" viewBox="0 0 120 120"
+style="flex-shrink:0;"></svg>
+<div class="pie-legend" id="pieLegend"></div>
+</div>
+</div>
+</div>
+<!-- Bottom Row: Recent + Status -->
+<div class="dash-bottom">
+<div class="dash-recent-card">
+<h4><i class="fa fa-clock-rotate-left" style="color:var(--teal);"></i>Recent Vouchers</h4>
+<div class="recent-list" id="recentVouchers">
+<div style="color:var(--txt3);font-size:12px;text-align:center;padding:16px 0;">No
+vouchers yet</div>
+</div>
+</div>
+<div class="dash-status-card">
+<h4><i class="fa fa-layer-group" style="color:var(--teal);"></i>Status Overview</h4>
+<div class="status-bars" id="statusBars">
+<div class="status-bar-row">
+<div class="status-bar-label"><span>📝 Draft</span><span id="sbDraftLbl">0
+(0%)</span></div>
+<div class="status-bar-track"><div class="status-bar-fill" id="sbDraft"
+style="width:0%;background:#eab308;"></div></div>
+</div>
+<div class="status-bar-row">
+<div class="status-bar-label"><span>⏳ Pending</span><span id="sbPendingLbl">0
+(0%)</span></div>
+<div class="status-bar-track"><div class="status-bar-fill" id="sbPending"
+style="width:0%;background:#f97316;"></div></div>
+</div>
+<div class="status-bar-row">
+<div class="status-bar-label"><span>✅ Approved</span><span
+id="sbApprovedLbl">0 (0%)</span></div>
+<div class="status-bar-track"><div class="status-bar-fill" id="sbApproved"
+style="width:0%;background:#22c55e;"></div></div>
+</div>
+</div>
+<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+<div style="font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:8px;">💳
+Payment Modes</div>
+<div id="modeStats" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+</div>
+</div>
+</div>
+</div><!-- /dash-inner -->
+</div>
+<!-- ─── VOUCHER TAB ─── -->
+<div id="voucherTab" class="tab-panel">
+<!-- Form Panel -->
+<div class="form-panel">
+<div class="form-header">
+<img class="pss-logo form-logo" alt="PSS Trust Logo">
+<div class="form-title">POTUKUCHI SOMASUNDARA</div>
+<div class="form-sub">SOCIAL WELFARE AND CHARITABLE TRUST</div>
+<div style="font-size:11px;font-weight:700;color:var(--teal);margin-top:3px;">PAYMENT
+VOUCHER</div>
+</div>
+<form id="voucherForm" novalidate>
+<div class="form-row2">
+<div>
+<label class="fl">Voucher No. *</label>
+<input class="vf-input" name="voucherNo" required autocomplete="off">
+</div>
+<div>
+<label class="fl">Date *</label>
+<input type="date" class="vf-input" name="voucherDate" required>
+</div>
+</div>
+<label class="fl">Paid to *</label>
+<input class="vf-input" name="paidTo" required autocomplete="off">
+<div class="form-row2">
+<div>
+<label class="fl">Amount (₹) *</label>
+<input type="number" class="vf-input" name="amount" required min="1">
+</div>
+<div>
+<label class="fl">Amount in Words *</label>
+<input class="vf-input" name="amountWords" readonly>
+</div>
+</div>
+<div class="form-row2">
+<div>
+<label class="fl">Payment Mode *</label>
+<select class="vf-select" name="paymentMode" required>
+<option value="">Select</option>
+<option>Online</option><option>Cash</option><option>Cheque</option>
+</select>
+</div>
+<div>
+<label class="fl">Bank *</label>
+<select class="vf-select" name="bank" required>
+<option value="">Select Bank</option>
+<option>State
+Bank</option><option>HDFC</option><option>ICICI</option><option>Other</option>
+</select>
+</div>
+</div>
+<label class="fl">Being (Purpose) *</label>
+<input class="vf-input" name="being" required autocomplete="off">
+<label class="fl">Phone No.</label>
+<input class="vf-input" name="phoneNo" pattern="[0-9]{10}" placeholder="10 digits
+(optional)">
+<div class="form-row2">
+<div>
+<label class="fl">Approved By</label>
+<input class="vf-input" name="approvedBy">
+</div>
+<div>
+<label class="fl">Checked By</label>
+<input class="vf-input" name="checkedBy">
+</div>
+</div>
+<label class="fl">Receiver's Signature *</label>
+<input class="vf-input" name="receiverSignature" required>
+<!-- Status Selector -->
+<label class="fl">Status</label>
+<div class="status-row">
+<button type="button" class="status-btn active draft" data-status="Draft">📝
+Draft</button>
+<button type="button" class="status-btn pending" data-status="Pending">⏳
+Pending</button>
+<button type="button" class="status-btn approved" data-status="Approved">✅
+Approved</button>
+</div>
+<input type="hidden" name="status" value="Draft">
+<div class="btn-group-form">
+<button type="submit" class="btn-submit"><i class="fa fa-check"></i> Submit</button>
+<button type="reset" class="btn-reset">Clear</button>
+</div>
+<div style="margin-top:6px;" class="kbd-hint">
+<kbd>Ctrl</kbd>+<kbd>S</kbd> Submit &nbsp;&nbsp; <kbd>Ctrl</kbd>+<kbd>E</kbd>
+Export
+</div>
+</form>
+</div>
+<!-- Records Panel -->
+<div class="records-panel">
+<div class="records-toolbar">
+<h3><i class="fa fa-table" style="margin-right:6px;"></i>Records</h3>
+<button class="toolbar-btn btn-excel" id="exportBtn"><i class="fa fa-file-excel"></i>
+Export Excel</button>
+<button class="toolbar-btn btn-pdf-bulk" id="bulkPdfBtn"><i class="fa fa-file-zipper"></i>
+Bulk PDF ZIP</button>
+</div>
+<div class="filter-row">
+<input id="searchInput" class="filter-input search-bar" placeholder="🔍 Search any
+field...">
+<select id="filterMode" class="filter-input filter-select">
+<option value="">All Modes</option>
+<option>Online</option><option>Cash</option><option>Cheque</option>
+</select>
+<select id="filterStatus" class="filter-input filter-select">
+<option value="">All Status</option>
+<option>Draft</option><option>Pending</option><option>Approved</option>
+</select>
+<input type="date" id="filterFrom" class="filter-input filter-date" title="From date">
+<input type="date" id="filterTo" class="filter-input filter-date" title="To date">
+<button class="clear-filter-btn" id="clearFilters"><i class="fa fa-times"></i> Clear</button>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th data-col="voucherNo">Voucher No. <span class="sort-icon">↕</span></th>
+<th data-col="voucherDate">Date <span class="sort-icon">↕</span></th>
+<th data-col="paidTo">Paid To <span class="sort-icon">↕</span></th>
+<th data-col="amount">Amount <span class="sort-icon">↕</span></th>
+<th data-col="paymentMode">Mode</th>
+<th data-col="bank">Bank</th>
+<th data-col="being">Being</th>
+<th data-col="status">Status <span class="sort-icon">↕</span></th>
+<th data-col="receiverSignature">Receiver Sig.</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="recordsTbody"></tbody>
+</table>
+</div>
+</div>
+</div><!-- /voucherTab -->
+</div><!-- /content-area -->
+</div><!-- /mainPage -->
+<!-- Change Password Modal -->
+<div id="changePwdModal" class="modal-overlay" style="display:none;">
+<div class="modal-box" style="max-width:340px;text-align:left;">
+<div class="modal-icon" style="text-align:center;">🔑</div>
+<h3 style="text-align:center;">Change Password</h3>
+<div id="changePwdError"
+style="color:var(--red);font-size:12px;margin-bottom:8px;min-height:16px;"></div>
+<div style="margin-bottom:10px;">
+<label
+style="font-size:12px;font-weight:700;color:var(--txt2);display:block;margin-bottom:4px;">Current
+Password</label>
+<input type="password" id="cpCurrent" class="filter-input" style="width:100%;">
+</div>
+<div style="margin-bottom:10px;">
+<label
+style="font-size:12px;font-weight:700;color:var(--txt2);display:block;margin-bottom:4px;">New
+Password</label>
+<input type="password" id="cpNew" class="filter-input" style="width:100%;">
+</div>
+<div style="margin-bottom:16px;">
+<label
+style="font-size:12px;font-weight:700;color:var(--txt2);display:block;margin-bottom:4px;">Confir
+m New Password</label>
+<input type="password" id="cpConfirm" class="filter-input" style="width:100%;">
+</div>
+<div class="modal-btns">
+<button class="modal-btn primary" id="cpSaveBtn">Save</button>
+<button class="modal-btn secondary" id="cpCancelBtn">Cancel</button>
+</div>
+</div>
+</div>
+<!-- Success Modal -->
+<div id="successModal" class="modal-overlay" style="display:none;">
+<div class="modal-box">
+<div class="modal-icon">🎉</div>
+<h3>Voucher Submitted!</h3>
+<p>Your voucher has been saved successfully. Click the Voucher No. in the table to
+download the PDF.</p>
+<div class="modal-btns">
+<button class="modal-btn primary" id="successOk">OK</button>
+</div>
+</div>
+</div>
+<!-- Chatbot -->
+<button id="chatBtn" title="VMS Assistant">
+<svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9
+2-2V4c0-1.1-.9-2-2-2zm-2 10H6v-2h12v2zm0-3H6V7h12v2z"/></svg>
+<div id="chatBadge">1</div>
+</button>
+<div id="chatWindow" class="hidden">
+<div id="chatHeader">
+<div class="chat-avatar">🤖</div>
+<div class="chat-info" style="flex:1;">
+<strong>VMS Assistant</strong>
+<span>PSS Trust · Voucher Management</span>
+</div>
+<div class="chat-online"></div>
+<button id="chatMinBtn" title="Minimize">—</button>
+<button id="chatCloseBtn" title="Close">✕</button>
+</div>
+<div id="chatMessages"></div>
+<div class="quick-chips" id="quickChips">
+<button class="quick-chip" data-q="How to create voucher">📝 Create</button>
+<button class="quick-chip" data-q="Download PDF">📄 PDF</button>
+<button class="quick-chip" data-q="Show last 5 vouchers">📋 Last 5</button>
+<button class="quick-chip" data-q="Create a voucher for me">🤖 Guide me</button>
+</div>
+<div id="chatInputRow">
+<textarea id="chatInput" rows="1" placeholder="Ask anything or type 'create
+voucher'…"></textarea>
+<button id="chatSendBtn">
+<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+</button>
+</div>
+</div>
+<!-- ═══════════ SCRIPTS ═══════════ -->
+<script>
+const { jsPDF } = window.jspdf;
+/* ═══ USER ROLES ═══ */
+const USERS = {
+admin: { password: '1234', role: 'Admin', canCreate: true, canDelete: true },
+accountant: { password: 'acct2024', role: 'Accountant', canCreate: true, canDelete: false },
+viewer: { password: 'view2024', role: 'Viewer', canCreate: false, canDelete: false },
+};
+// Allow stored passwords
+let storedPasswords = JSON.parse(localStorage.getItem('vms_passwords') || '{}');
+/* ═══ STATE ═══ */
+let records = JSON.parse(localStorage.getItem('voucherRecords') || '[]');
+let currentUser = null, currentRole = null;
+let sortCol = '', sortDir = 1;
+let editingIndex = null;
+// Add status to old records that don't have it
+records = records.map(r => ({ status: 'Approved', ...r }));
+function save() { localStorage.setItem('voucherRecords', JSON.stringify(records)); }
+function savePasswords() { localStorage.setItem('vms_passwords',
+JSON.stringify(storedPasswords)); }
+/* ═══ TOAST ═══ */
+function toast(msg, type='success') {
+const t = document.createElement('div');
+t.className = `toast ${type}`;
+const icons = { success:'✅', error:'❌', info:'ℹ️', warn:'⚠️' };
+t.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+t.onclick = () => t.remove();
+document.getElementById('toastContainer').appendChild(t);
+setTimeout(() => { if (t.parentNode) t.remove(); }, 3000);
+}
+/* ═══ DARK MODE ═══ */
+let isDark = localStorage.getItem('vms_dark') === '1';
+function applyTheme() {
+document.documentElement.setAttribute('data-theme', isDark ? 'dark' : '');
+document.getElementById('darkToggleBtn').textContent = isDark ? '☀️' : '🌙';
+}
+applyTheme();
+document.getElementById('darkToggleBtn').onclick = () => {
+isDark = !isDark; localStorage.setItem('vms_dark', isDark ? '1' : '0'); applyTheme();
+toast(isDark ? 'Dark mode on 🌙' : 'Light mode on ☀️', 'info');
+};
+/* ═══ NUMBER TO WORDS ═══ */
+function numberToWords(num) {
+const units = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
+const teens =
+['Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+const scales = ['','Thousand','Lakh','Crore'];
+if (num === 0) return 'Zero';
+function convH(n) {
+let s='';
+if (n>=100) { s+=units[Math.floor(n/100)]+' Hundred '; n%=100; }
+if (n>=20) { s+=tens[Math.floor(n/10)]+' '; n%=10; }
+else if (n>=10) { return (s+teens[n-10]).trim(); }
+if (n>0) s+=units[n]+' ';
+return s.trim();
+}
+let result='', si=0;
+while (num>0) {
+let c=num%1000; if(c>0) result=convH(c)+' '+scales[si]+' '+result;
+num=Math.floor(num/1000); si++;
+}
+return result.trim()+' Rupees Only';
+}
+/* ═══ IST CLOCK ═══ */
+function updateISTClock() {
+const el = document.getElementById('istClock');
+if (!el) return;
+const now = new Date();
+// IST = UTC + 5:30
+const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+const ist = new Date(utc + 5.5 * 3600000);
+const h = String(ist.getHours()).padStart(2,'0');
+const m = String(ist.getMinutes()).padStart(2,'0');
+const s = String(ist.getSeconds()).padStart(2,'0');
+el.textContent = `${h}:${m}:${s}`;
+}
+updateISTClock();
+setInterval(updateISTClock, 1000);
+/* ═══ SESSION TIMEOUT (30 min) ═══ */
+let sessionSeconds = 30 * 60;
+let sessionTimer;
+function resetSession() { sessionSeconds = 30 * 60; }
+function startSessionTimer() {
+clearInterval(sessionTimer);
+sessionTimer = setInterval(() => {
+sessionSeconds--;
+if (sessionSeconds <= 300 && sessionSeconds > 0 && sessionSeconds % 60 === 0) {
+toast(`⏰ Session expires in ${Math.ceil(sessionSeconds/60)} min`, 'warn');
+}
+if (sessionSeconds <= 0) {
+clearInterval(sessionTimer);
+doLogout();
+toast('Session timed out. Please log in again.', 'warn');
+}
+}, 1000);
+}
+['click','keydown','mousemove','touchstart'].forEach(e => document.addEventListener(e,
+resetSession));
+// Clear heartbeat when tab/window is closed so other tabs can log in
+window.addEventListener('beforeunload', () => {
+clearInterval(window._hbInterval);
+localStorage.removeItem('vms_hb');
+});
+/* ═══ LOGIN ═══ */
+const loginPage = document.getElementById('loginPage');
+const mainPage = document.getElementById('mainPage');
+document.getElementById('loginForm').onsubmit = e => {
+e.preventDefault();
+const u = document.getElementById('username').value.trim().toLowerCase();
+const p = document.getElementById('password').value.trim();
+const userDef = USERS[u];
+const correctPwd = storedPasswords[u] || (userDef ? userDef.password : null);
+// ── Single-login enforcement ──
+// We use a short-lived "active heartbeat" key (refreshed every 5s while logged in).
+// If that key is present and recent (< 8s old), a live session exists in another tab.
+const hb = JSON.parse(localStorage.getItem('vms_hb') || 'null');
+const hbAge = hb ? (Date.now() - hb.ts) / 1000 : 999;
+if (hb && hbAge < 8) {
+document.getElementById('loginError').textContent =
+`⚠️ "${hb.user}" is already logged in in another window. Please close it first.`;
+return;
+}
+if (userDef && p === correctPwd) {
+currentUser = u; currentRole = userDef.role;
+document.getElementById('loginError').textContent = '';
+loginPage.style.display = 'none';
+mainPage.style.display = 'flex';
+document.getElementById('currentUserLabel').textContent = u;
+document.getElementById('currentRoleBadge').textContent = currentRole;
+localStorage.setItem('vms_session', JSON.stringify({ user: u, ts: Date.now() }));
+// Start heartbeat so other tabs know this session is live
+function writeHB() { localStorage.setItem('vms_hb', JSON.stringify({ user: u, ts: Date.now() }));
+}
+writeHB();
+window._hbInterval = setInterval(writeHB, 5000);
+startSessionTimer();
+updateDashboard();
+checkBackupReminder();
+toast(`Welcome, ${u}! Logged in as ${currentRole}`, 'success');
+setTimeout(() => { chatBadgeEl.style.display='flex'; }, 2000);
+} else {
+document.getElementById('loginError').textContent = 'Invalid username or password';
+}
+};
+// Quick login chips
+document.querySelectorAll('.role-chip').forEach(c => {
+c.onclick = () => {
+document.getElementById('username').value = c.dataset.u;
+document.getElementById('password').value = c.dataset.p;
+};
+});
+// Change password
+document.getElementById('changePassBtn').onclick = () => {
+document.getElementById('changePwdModal').style.display = 'flex';
+document.getElementById('changePwdError').textContent = '';
+document.getElementById('cpCurrent').value = '';
+document.getElementById('cpNew').value = '';
+document.getElementById('cpConfirm').value = '';
+};
+document.getElementById('cpCancelBtn').onclick = () => {
+document.getElementById('changePwdModal').style.display = 'none';
+};
+document.getElementById('cpSaveBtn').onclick = () => {
+const cur = document.getElementById('cpCurrent').value;
+const nw = document.getElementById('cpNew').value;
+const cnf = document.getElementById('cpConfirm').value;
+const correctPwd = storedPasswords[currentUser] || USERS[currentUser].password;
+if (cur !== correctPwd) { document.getElementById('changePwdError').textContent = 'Current
+password is incorrect.'; return; }
+if (nw.length < 4) { document.getElementById('changePwdError').textContent = 'New password
+must be at least 4 characters.'; return; }
+if (nw !== cnf) { document.getElementById('changePwdError').textContent = 'Passwords do not
+match.'; return; }
+storedPasswords[currentUser] = nw;
+savePasswords();
+document.getElementById('changePwdModal').style.display = 'none';
+toast('Password changed successfully! 🔑', 'success');
+};
+function doLogout() {
+clearInterval(sessionTimer);
+clearInterval(window._hbInterval);
+localStorage.removeItem('vms_hb');
+currentUser = null; currentRole = null;
+mainPage.style.display = 'none';
+loginPage.style.display = 'flex';
+document.getElementById('loginForm').reset();
+document.getElementById('loginError').textContent = '';
+localStorage.removeItem('vms_session');
+sessionStorage.removeItem('vms_tab_active');
+}
+document.getElementById('logoutBtn').onclick = () => { doLogout(); toast('Logged out
+successfully', 'info'); };
+/* ═══ TABS ═══ */
+document.querySelectorAll('.nav-tab').forEach(btn => {
+btn.onclick = () => {
+document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+btn.classList.add('active');
+document.getElementById(btn.dataset.tab).classList.add('active');
+if (btn.dataset.tab === 'dashTab') updateDashboard();
+};
+});
+/* ═══ STATUS BUTTONS ═══ */
+let currentStatus = 'Draft';
+document.querySelectorAll('.status-btn').forEach(btn => {
+btn.onclick = () => {
+document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('active'));
+btn.classList.add('active');
+currentStatus = btn.dataset.status;
+document.querySelector('[name="status"]').value = currentStatus;
+};
+});
+/* ═══ AMOUNT → WORDS ═══ */
+document.querySelector('[name="amount"]').addEventListener('input', e => {
+document.querySelector('[name="amountWords"]').value =
+numberToWords(parseInt(e.target.value) || 0);
+});
+/* ═══ RENDER TABLE ═══ */
+function getFilteredRecords() {
+const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+const mode = document.getElementById('filterMode')?.value || '';
+const status = document.getElementById('filterStatus')?.value || '';
+const from = document.getElementById('filterFrom')?.value || '';
+const to = document.getElementById('filterTo')?.value || '';
+return records.filter((r, i) => {
+r._origIndex = i;
+if (q && !Object.values(r).join(' ').toLowerCase().includes(q)) return false;
+if (mode && r.paymentMode !== mode) return false;
+if (status && r.status !== status) return false;
+if (from && r.voucherDate < from) return false;
+if (to && r.voucherDate > to) return false;
+return true;
+});
+}
+function sortRecords(arr) {
+if (!sortCol) return arr;
+return [...arr].sort((a, b) => {
+let av = a[sortCol] || '', bv = b[sortCol] || '';
+if (sortCol === 'amount') { av = parseFloat(av)||0; bv = parseFloat(bv)||0; }
+if (av < bv) return -1 * sortDir;
+if (av > bv) return 1 * sortDir;
+return 0;
+});
+}
+function highlight(text, q) {
+if (!q) return text;
+const idx = text.toLowerCase().indexOf(q.toLowerCase());
+if (idx < 0) return text;
+return text.substring(0, idx) + `<mark
+style="background:#fef08a;border-radius:2px;">${text.substring(idx, idx+q.length)}</mark>` +
+text.substring(idx+q.length);
+}
+function render() {
+const tbody = document.getElementById('recordsTbody');
+const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+let data = getFilteredRecords();
+data = sortRecords(data);
+if (data.length === 0) {
+tbody.innerHTML = `<tr><td colspan="10">
+<div class="empty-state">
+<i class="fa fa-inbox"></i>
+<p>${records.length === 0 ? 'No vouchers yet. Create your first one!' : 'No records match
+the current filters.'}</p>
+</div>
+</td></tr>`;
+return;
+}
+const canDel = currentUser && USERS[currentUser]?.canDelete;
+const canCreate = currentUser && USERS[currentUser]?.canCreate;
+tbody.innerHTML = data.map(r => {
+const si = r._origIndex;
+const statusChip = `<span class="status-chip
+${(r.status||'Draft').toLowerCase()}">${r.status||'Draft'}</span>`;
+return `<tr>
+<td><a href="#" class="record-link" data-dl="${si}">${highlight(r.voucherNo||'', q)}</a></td>
+<td>${r.voucherDate||''}</td>
+<td title="${r.paidTo||''}">${highlight(r.paidTo||'', q)}</td>
+<td>₹${parseFloat(r.amount||0).toLocaleString('en-IN')}</td>
+<td>${r.paymentMode||''}</td>
+<td>${r.bank||''}</td>
+<td
+title="${r.being||''}">${highlight((r.being||'').substring(0,25)+(r.being&&r.being.length>25?'…':''),
+q)}</td>
+<td>${statusChip}</td>
+<td title="${r.receiverSignature||''}">${(r.receiverSignature||'').substring(0,15)}</td>
+<td class="actions">
+${canDel ? `<button class="del-btn" data-del="${si}" title="Delete">Del</button>` : ''}
+${canCreate ? `<button class="dup-btn" data-dup="${si}" title="Duplicate
+voucher">Dup</button>` : ''}
+</td>
+</tr>`;
+}).join('');
+}
+/* ═══ TABLE SORT ═══ */
+document.querySelector('thead').addEventListener('click', e => {
+const th = e.target.closest('th[data-col]');
+if (!th) return;
+const col = th.dataset.col;
+if (sortCol === col) sortDir *= -1;
+else { sortCol = col; sortDir = 1; }
+document.querySelectorAll('thead th .sort-icon').forEach(s => s.textContent = '↕');
+const icon = th.querySelector('.sort-icon');
+if (icon) icon.textContent = sortDir === 1 ? '↑' : '↓';
+render();
+});
+/* ═══ FILTER EVENTS ═══ */
+['searchInput','filterMode','filterStatus','filterFrom','filterTo'].forEach(id => {
+const el = document.getElementById(id);
+if (el) el.addEventListener('input', render);
+});
+document.getElementById('clearFilters').onclick = () => {
+['searchInput','filterMode','filterStatus','filterFrom','filterTo'].forEach(id => {
+const el = document.getElementById(id);
+if (el) el.value = '';
+});
+render();
+toast('Filters cleared', 'info');
+};
+/* ═══ TABLE ACTIONS (delete / duplicate / PDF link) ═══ */
+document.getElementById('recordsTbody').addEventListener('click', e => {
+if (e.target.dataset.del !== undefined) {
+const i = parseInt(e.target.dataset.del);
+if (!confirm('Delete this voucher permanently?')) return;
+records.splice(i, 1); save(); render(); updateDashboard();
+toast('Voucher deleted', 'warn');
+return;
+}
+if (e.target.dataset.dup !== undefined) {
+const i = parseInt(e.target.dataset.dup);
+const src = records[i];
+// Fill form with duplicated data
+const form = document.getElementById('voucherForm');
+for (const [k,v] of Object.entries(src)) {
+const el = form.querySelector(`[name="${k}"]`);
+if (el && k !== 'voucherNo' && k !== 'status') el.value = v;
+}
+form.querySelector('[name="voucherNo"]').value = '';
+// switch to voucher tab
+document.querySelector('[data-tab="voucherTab"]').click();
+form.querySelector('[name="voucherNo"]').focus();
+toast('Fields copied — enter a new Voucher No. and submit', 'info');
+return;
+}
+const link = e.target.closest('.record-link');
+if (link) {
+e.preventDefault();
+const i = parseInt(link.dataset.dl);
+if (!isNaN(i)) generateVoucherPDF(records[i]);
+}
+});
+/* ═══ FORM SUBMIT ═══ */
+document.getElementById('voucherForm').onsubmit = e => {
+e.preventDefault();
+if (currentUser && !USERS[currentUser]?.canCreate) {
+toast('You do not have permission to create vouchers', 'error'); return;
+}
+const form = e.target;
+const invalids = [...form.elements].filter(el => el.required && !el.value.trim());
+invalids.forEach(el => el.classList.add('invalid'));
+if (invalids.length) { invalids[0].focus(); toast('Please fill all required fields', 'error'); return; }
+[...form.elements].forEach(el => el.classList.remove('invalid'));
+const fd = new FormData(form);
+const obj = Object.fromEntries(fd);
+obj.amountWords = numberToWords(parseInt(obj.amount)||0);
+obj.status = currentStatus;
+obj.createdAt = new Date().toISOString();
+obj.createdBy = currentUser;
+records.push(obj); save(); render(); updateDashboard();
+localStorage.setItem('vms_last_export', localStorage.getItem('vms_last_export') || new
+Date().toISOString());
+document.getElementById('successModal').style.display = 'flex';
+form.reset();
+// reset status buttons
+document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('active'));
+document.querySelector('.status-btn.draft').classList.add('active');
+currentStatus = 'Draft';
+document.querySelector('[name="status"]').value = 'Draft';
+};
+document.getElementById('successOk').onclick = () => {
+document.getElementById('successModal').style.display = 'none';
+toast('Voucher submitted successfully! 🎉', 'success');
+};
+/* ═══ KEYBOARD SHORTCUTS ═══ */
+document.addEventListener('keydown', e => {
+if (e.ctrlKey && e.key === 's') {
+e.preventDefault();
+document.querySelector('[data-tab="voucherTab"]').click();
+document.getElementById('voucherForm').dispatchEvent(new Event('submit', { cancelable:
+true, bubbles: true }));
+}
+if (e.ctrlKey && e.key === 'e') {
+e.preventDefault(); exportExcel();
+}
+});
+document.querySelectorAll('.vf-input, .vf-select').forEach(el => {
+el.addEventListener('input', () => el.classList.remove('invalid'));
+});
+/* ═══ EXPORT EXCEL ═══ */
+function exportExcel(filtered = false) {
+const exportRecords = filtered ? getFilteredRecords() : records;
+if (!exportRecords.length) { toast('No records to export', 'warn'); return; }
+const headers = ['Voucher No.','Date','Paid To','Amount','Amount in Words','Payment
+Mode','Bank','Being','Phone','Approved By','Checked By','Receiver Signature','Status'];
+const keys =
+['voucherNo','voucherDate','paidTo','amount','amountWords','paymentMode','bank','being','phone
+No','approvedBy','checkedBy','receiverSignature','status'];
+const data = [headers, ...exportRecords.map(r => keys.map(k => r[k]||''))];
+const ws = XLSX.utils.aoa_to_sheet(data);
+ws['!cols'] = headers.map(() => ({ wch: 18 }));
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, 'Vouchers');
+XLSX.writeFile(wb, `pss_vouchers_${new Date().toISOString().slice(0,10)}.xlsx`);
+localStorage.setItem('vms_last_export', new Date().toISOString());
+document.getElementById('backupBanner').style.display = 'none';
+toast(`Exported ${exportRecords.length} records to Excel ✅`, 'success');
+}
+document.getElementById('exportBtn').onclick = () => {
+const isFiltered = ['searchInput','filterMode','filterStatus','filterFrom','filterTo'].some(id =>
+document.getElementById(id)?.value);
+if (isFiltered && confirm('Export filtered records only?')) exportExcel(true);
+else exportExcel(false);
+};
+/* ═══ BULK PDF ZIP ═══ */
+document.getElementById('bulkPdfBtn').onclick = async () => {
+const data = getFilteredRecords();
+if (!data.length) { toast('No records to export', 'warn'); return; }
+toast(`Generating ${data.length} PDFs… please wait`, 'info');
+try {
+const zip = new JSZip();
+for (let i = 0; i < data.length; i++) {
+const pdfBlob = await generateVoucherPDFBlob(data[i]);
+const fname = `${(data[i].voucherNo||'voucher_'+i).replace(/[^a-zA-Z0-9_-]/g,'_')}.pdf`;
+zip.file(fname, pdfBlob);
+}
+const content = await zip.generateAsync({ type: 'blob' });
+const url = URL.createObjectURL(content);
+const a = document.createElement('a');
+a.href = url; a.download = `pss_vouchers_${new Date().toISOString().slice(0,10)}.zip`;
+a.click(); URL.revokeObjectURL(url);
+toast(`Downloaded ${data.length} PDFs in ZIP ✅`, 'success');
+} catch(err) {
+toast('Error generating ZIP: ' + err.message, 'error');
+console.error(err);
+}
+};
+/* ═══ BACKUP REMINDER ═══ */
+function checkBackupReminder() {
+const lastExport = localStorage.getItem('vms_last_export');
+if (!lastExport) {
+if (records.length > 0) {
+document.getElementById('backupBanner').style.display = 'flex';
+document.getElementById('backupMsg').textContent = '⚠️ You have never exported your
+data! Export now to keep a backup.';
+}
+return;
+}
+const daysSince = (Date.now() - new Date(lastExport)) / (1000*60*60*24);
+if (daysSince >= 7) {
+document.getElementById('backupBanner').style.display = 'flex';
+document.getElementById('backupMsg').textContent = `⚠️ Auto-backup reminder: Last
+export was ${Math.floor(daysSince)} days ago. Export your data now!`;
+}
+}
+/* ═══ DASHBOARD ═══ */
+function updateDashboard() {
+const now = new Date();
+const thisMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+const lastMonth = (() => { const d=new Date(now.getFullYear(),now.getMonth()-1,1); return
+`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; })();
+const total = records.length;
+const totalAmt = records.reduce((s,r) => s + (parseFloat(r.amount)||0), 0);
+const monthCount = records.filter(r => (r.voucherDate||'').startsWith(thisMonth)).length;
+const lastMonthCount = records.filter(r => (r.voucherDate||'').startsWith(lastMonth)).length;
+const approvedCount = records.filter(r => r.status === 'Approved').length;
+const draftCount = records.filter(r => r.status === 'Draft').length;
+const pendingCount = records.filter(r => r.status === 'Pending').length;
+document.getElementById('dcTotal').textContent = total;
+document.getElementById('dcAmount').textContent = '₹' + totalAmt.toLocaleString('en-IN');
+document.getElementById('dcMonth').textContent = monthCount;
+document.getElementById('dcApproved').textContent = approvedCount;
+// Trend indicators
+const trendEl = document.getElementById('dcTotalTrend');
+if (trendEl) trendEl.textContent = total === 0 ? '—' : `${total} total record${total!==1?'s':''}`;
+const amtTrend = document.getElementById('dcAmtTrend');
+if (amtTrend) { const avg = total ?
+(totalAmt/total).toLocaleString('en-IN',{maximumFractionDigits:0}) : '0'; amtTrend.textContent =
+total ? `Avg ₹${avg}/voucher` : '—'; }
+const mTrend = document.getElementById('dcMonthTrend');
+if (mTrend) { const mn = now.toLocaleString('default',{month:'long'}); mTrend.textContent =
+`${mn} ${now.getFullYear()}`; }
+const aTrend = document.getElementById('dcApprovedTrend');
+if (aTrend) { const pct = total ? Math.round(approvedCount/total*100) : 0; aTrend.textContent =
+total ? `${pct}% approval rate` : '—'; aTrend.className = 'dash-trend ' + (pct>=70?'up':'neutral');
+}
+// Header row info
+const dLabel = document.getElementById('dashDateLabel');
+if (dLabel) { const utc=now.getTime()+now.getTimezoneOffset()*60000; const ist=new
+Date(utc+5.5*3600000); dLabel.textContent =
+ist.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}); }
+const uLabel = document.getElementById('dashUserLabel');
+if (uLabel) uLabel.textContent = currentUser ? `👤 ${currentUser} (${currentRole})` : '';
+// Status bars
+const tot = total || 1;
+document.getElementById('sbDraft').style.width = (draftCount/tot*100)+'%';
+document.getElementById('sbPending').style.width = (pendingCount/tot*100)+'%';
+document.getElementById('sbApproved').style.width = (approvedCount/tot*100)+'%';
+document.getElementById('sbDraftLbl').textContent = `${draftCount}
+(${Math.round(draftCount/tot*100)}%)`;
+document.getElementById('sbPendingLbl').textContent = `${pendingCount}
+(${Math.round(pendingCount/tot*100)}%)`;
+document.getElementById('sbApprovedLbl').textContent = `${approvedCount}
+(${Math.round(approvedCount/tot*100)}%)`;
+// Mode stats chips
+const modes = {};
+records.forEach(r => { const m = r.paymentMode||'Other'; modes[m]=(modes[m]||0)+1; });
+const modeColors = {Online:'#0b3d91',Cash:'#00796b',Cheque:'#f97316',Other:'#6366f1'};
+const modeEl = document.getElementById('modeStats');
+if (modeEl) {
+modeEl.innerHTML = Object.entries(modes).map(([m,c]) =>
+`<span style="padding:3px
+10px;border-radius:10px;font-size:11px;font-weight:700;background:${modeColors[m]||'#888'}22
+;color:${modeColors[m]||'#888'};border:1px solid ${modeColors[m]||'#888'}44;">${m}:
+<strong>${c}</strong></span>`
+).join('') || '<span style="color:var(--txt3);font-size:11px;">No data yet</span>';
+}
+// Recent vouchers list
+const recentEl = document.getElementById('recentVouchers');
+if (recentEl) {
+const last5 = [...records].reverse().slice(0,5);
+if (!last5.length) {
+recentEl.innerHTML = '<div
+style="color:var(--txt3);font-size:12px;text-align:center;padding:16px 0;">No vouchers yet —
+create your first one!</div>';
+} else {
+const statusColors = {Draft:'#eab308',Pending:'#f97316',Approved:'#22c55e'};
+recentEl.innerHTML = last5.map(r => `
+<div class="recent-item">
+<div class="recent-dot" style="background:${statusColors[r.status||'Draft']||'#ccc'};"></div>
+<div class="recent-name">${r.voucherNo||'—'} · ${r.paidTo||'—'}</div>
+<div class="recent-amt">₹${parseFloat(r.amount||0).toLocaleString('en-IN')}</div>
+<div class="recent-date">${r.voucherDate||'?'}</div>
+</div>`).join('');
+}
+}
+renderBarChart();
+renderPieChart();
+}
+function renderBarChart() {
+const bc = document.getElementById('barChart');
+bc.innerHTML = '';
+const now = new Date();
+const months = [];
+for (let i = 5; i >= 0; i--) {
+const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+const label = d.toLocaleString('default', { month: 'short' });
+const total = records.filter(r => (r.voucherDate||'').startsWith(key)).reduce((s,r) => s +
+(parseFloat(r.amount)||0), 0);
+months.push({ label, total });
+}
+const maxVal = Math.max(...months.map(m => m.total), 1);
+const colors = ['#00796b','#26a69a','#4db6ac','#80cbc4','#0b3d91','#1a56c4'];
+months.forEach((m, i) => {
+const pct = (m.total / maxVal) * 100;
+const wrap = document.createElement('div');
+wrap.className = 'bar-wrap';
+wrap.innerHTML = `<div class="bar-val">₹${m.total > 999 ? (m.total/1000).toFixed(0)+'k' :
+m.total}</div>
+<div class="bar" style="height:${Math.max(pct,2)}%;background:${colors[i]};"></div>
+<div class="bar-label">${m.label}</div>`;
+bc.appendChild(wrap);
+});
+}
+function renderPieChart() {
+const modes = {};
+records.forEach(r => { const m = r.paymentMode || 'Other'; modes[m] = (modes[m]||0) + 1; });
+const total = records.length || 1;
+const entries = Object.entries(modes);
+const colors = ['#00796b','#0b3d91','#f97316','#22c55e','#6366f1'];
+const svg = document.getElementById('pieChart');
+const legend = document.getElementById('pieLegend');
+svg.innerHTML = ''; legend.innerHTML = '';
+if (!entries.length) { svg.innerHTML = '<circle cx="60" cy="60" r="50" fill="#e0f2f1"/>'; return; }
+let startAngle = -Math.PI/2;
+const cx=60, cy=60, r=50;
+entries.forEach(([mode, count], i) => {
+const slice = (count/total) * 2*Math.PI;
+const endAngle = startAngle + slice;
+const x1=cx+r*Math.cos(startAngle), y1=cy+r*Math.sin(startAngle);
+const x2=cx+r*Math.cos(endAngle), y2=cy+r*Math.sin(endAngle);
+const large = slice > Math.PI ? 1 : 0;
+const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+path.setAttribute('d',`M${cx},${cy} L${x1},${y1} A${r},${r},0,${large},1,${x2},${y2} Z`);
+path.setAttribute('fill',colors[i%colors.length]);
+path.setAttribute('opacity','0.9');
+svg.appendChild(path);
+const li = document.createElement('div');
+li.className = 'legend-item';
+const pct = Math.round(count/total*100);
+li.innerHTML = `<div class="legend-dot"
+style="background:${colors[i%colors.length]};"></div>
+<span>${mode}: <strong>${count}</strong></span><span
+class="legend-pct">${pct}%</span>`;
+legend.appendChild(li);
+startAngle = endAngle;
+});
+}
+/* ═══ PDF GENERATION ═══ */
+const LOGO_SRC =
+'data:image/webp;base64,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
+c9tZFebFlLgTeBYLEHs5nMeWzzUFpQAAA=';
+async function buildPDF(data) {
+const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+const W=595.28, H=841.89, M=28, iW=W-M*2;
+const blue=[10,40,110];
+doc.setDrawColor(...blue);
+doc.setLineWidth(3); doc.rect(M,M,iW,H-M*2,'S');
+doc.setLineWidth(1); doc.rect(M+5,M+5,iW-10,H-M*2-10,'S');
+const logoImg = new Image(); logoImg.src = LOGO_SRC;
+let logoLoaded=false;
+try {
+await new Promise((res)=>{
+logoImg.onload=()=>{logoLoaded=true;res();};logoImg.onerror=res;setTimeout(res,5000); });
+} catch(e){}
+const logoSize=80, logoX=M+14, logoY=M+14;
+if(logoLoaded) doc.addImage(logoImg,'PNG',logoX,logoY,logoSize,logoSize);
+const txtX=logoX+logoSize+12, txtW=W-M-10-txtX, cX=txtX+txtW/2;
+doc.setFont('helvetica','bold'); doc.setFontSize(20); doc.setTextColor(...blue);
+doc.text('POTUKUCHI SOMASUNDARA',cX,M+36,{align:'center'});
+doc.setFontSize(13); doc.text('SOCIAL WELFARE AND CHARITABLE
+TRUST',cX,M+54,{align:'center'});
+doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+doc.text('Office # 2530/79, Near Water Tank, Matrusreenagar, Miyapur, Hyderabad-500049,
+Telangana.',cX,M+70,{align:'center',maxWidth:txtW});
+doc.text('E-mail : chairman@psstrust.org Ph : 040-42414207 Cell : 9246106332,
+9346206332.',cX,M+83,{align:'center',maxWidth:txtW});
+const hLineY=M+logoSize+18;
+doc.setDrawColor(...blue); doc.setLineWidth(1.2); doc.line(M+8,hLineY,W-M-8,hLineY);
+const pvY=hLineY+26;
+doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(...blue);
+doc.text('PAYMENT VOUCHER',W/2,pvY,{align:'center'});
+const pvW=doc.getTextWidth('PAYMENT VOUCHER');
+doc.setLineWidth(1); doc.line(W/2-pvW/2,pvY+3,W/2+pvW/2,pvY+3);
+const fX=M+16, fXR=W-M-16, fW=fXR-fX;
+let y=pvY+24; const ROW=38, LBL=10.5, VAL=11, LINE_OFFSET=4;
+doc.setDrawColor(...blue);
+function label(txt,x,yy){const d=txt.endsWith(':')?txt:txt+'
+:';doc.setFont('helvetica','bold');doc.setFontSize(LBL);doc.setTextColor(...blue);doc.text(d,x,yy);r
+eturn doc.getTextWidth(d);}
+function
+value(txt,x,yy,w){doc.setFont('helvetica','normal');doc.setFontSize(VAL);doc.setTextColor(20,20,
+20);doc.text(String(txt||''),x,yy,{maxWidth:w});doc.setLineWidth(0.5);doc.setDrawColor(...blue);do
+c.line(x,yy+LINE_OFFSET,x+w,yy+LINE_OFFSET);}
+// Row: Voucher No & Date — declare colSplit here for use in all rows
+const colSplit = fX + fW * 0.42;
+const lbW1=label('Voucher No.',fX,y);
+value(data.voucherNo,fX+lbW1+4,y,colSplit-fX-lbW1-8);
+const dateX=colSplit;
+const lbW2=label('Date',dateX,y);
+value(data.voucherDate,dateX+lbW2+4,y,fXR-dateX-lbW2-4);
+y+=ROW;
+const lbPT=label('Paid To',fX,y);
+value(data.paidTo,fX+lbPT+4,y,fW-lbPT-4);
+y+=ROW;
+// Row: Amount & Amount in Words
+// Use fixed split: left half for Amount, right half for Amount in Words
+const amtValW = colSplit - fX - 16;
+const lbAmt = label('Amount (Rs.)', fX, y);
+value('Rs.' + parseFloat(data.amount||0).toLocaleString('en-IN'), fX + lbAmt + 4, y, amtValW -
+lbAmt - 4);
+const wordX = colSplit;
+const lbW3 = label('Amount in Words', wordX, y);
+value(data.amountWords, wordX + lbW3 + 4, y, fXR - wordX - lbW3 - 4);
+y+=ROW;
+const lbPM=label('Payment Mode',fX,y);
+value(data.paymentMode,fX+lbPM+4,y,colSplit-fX-lbPM-8);
+const bankX=colSplit;
+const lbBk=label('Bank',bankX,y);
+value(data.bank,bankX+lbBk+4,y,fXR-bankX-lbBk-4);
+y+=ROW;
+const lbBe=label('Being',fX,y);
+value(data.being,fX+lbBe+4,y,fW-lbBe-4);
+y+=ROW;
+if(data.phoneNo){const
+lbPh=label('Phone',fX,y);value(data.phoneNo,fX+lbPh+4,y,120);y+=ROW;}
+// Status
+const lbSt=label('Status',fX,y);
+value(data.status||'Approved',fX+lbSt+4,y,100);
+y+=ROW+10;
+// Signature row
+const sigH=60; const cols3=fW/3;
+doc.setLineWidth(0.5); doc.rect(fX,y,fW,sigH,'S');
+doc.line(fX+cols3,y,fX+cols3,y+sigH);
+doc.line(fX+cols3*2,y,fX+cols3*2,y+sigH);
+doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(...blue);
+doc.text('Checked By',fX+4,y+10);
+doc.text('Approved By',fX+cols3+4,y+10);
+doc.text("Receiver's Signature",fX+cols3*2+4,y+10);
+doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(20,20,20);
+doc.text(data.checkedBy||'',fX+4,y+sigH-10,{maxWidth:cols3-8});
+doc.text(data.approvedBy||'',fX+cols3+4,y+sigH-10,{maxWidth:cols3-8});
+doc.text(data.receiverSignature||'',fX+cols3*2+4,y+sigH-10,{maxWidth:cols3-8});
+return doc;
+}
+async function generateVoucherPDF(data) {
+const doc = await buildPDF(data);
+doc.save(`${(data.voucherNo||'voucher').replace(/[^a-zA-Z0-9_-]/g,'_')}.pdf`);
+toast('PDF downloaded ✅', 'success');
+}
+async function generateVoucherPDFBlob(data) {
+const doc = await buildPDF(data);
+return doc.output('blob');
+}
+/* ═══ LOGO INJECTION ═══ */
+(function(){
+var
+d="data:image/webp;base64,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
+c9tZFebFlLgTeBYLEHs5nMeWzzUFpQAAA=";
+document.querySelectorAll('.pss-logo').forEach(function(i){i.src=d;});
+})();
+/* ═══ CHATBOT ═══ */
+(function(){
+const chatBtn = document.getElementById('chatBtn');
+const chatWin = document.getElementById('chatWindow');
+const chatMsgs = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const chatSendBtn = document.getElementById('chatSendBtn');
+const chatCloseBtn = document.getElementById('chatCloseBtn');
+const chatBadgeEl = document.getElementById('chatBadge');
+window.chatBadgeEl = chatBadgeEl;
+let isOpen = false, greeted = false;
+// Guided voucher creation state
+let guideMode = false, guideStep = 0, guideData = {};
+const guideSteps = [
+{ key: 'voucherNo', q: 'What should the Voucher No. be? (e.g. V-001)' },
+{ key: 'voucherDate', q: 'What is the payment date? (YYYY-MM-DD or today)' },
+{ key: 'paidTo', q: 'Who is the payment made to? (Payee name)' },
+{ key: 'amount', q: 'What is the amount in ₹? (numbers only)' },
+{ key: 'paymentMode', q: 'Payment mode? Type: Online, Cash, or Cheque' },
+{ key: 'bank', q: 'Which bank? Type: State Bank, HDFC, ICICI, or Other' },
+{ key: 'being', q: 'Purpose of payment (Being field)?' },
+{ key: 'receiverSignature', q: "Receiver's name / signature?" },
+];
+function openChat() { isOpen=true; chatWin.classList.remove('hidden');
+chatWin.classList.remove('minimized'); chatBadgeEl.style.display='none';
+setTimeout(()=>chatInput.focus(),200); }
+function closeChat() { isOpen=false; chatWin.classList.add('hidden');
+chatWin.classList.remove('minimized'); }
+function minimizeChat() { chatWin.classList.toggle('minimized'); }
+chatBtn.onclick = () => { if(isOpen) closeChat(); else openChat(); };
+document.getElementById('chatMinBtn').onclick = minimizeChat;
+chatCloseBtn.onclick = closeChat;
+function addBotMsg(text) {
+const d=document.createElement('div'); d.className='chat-msg bot';
+d.innerHTML='<div class="chat-icon">🤖</div><div class="chat-bubble"></div>';
+d.querySelector('.chat-bubble').textContent=text;
+chatMsgs.appendChild(d); chatMsgs.scrollTop=chatMsgs.scrollHeight;
+}
+function addUserMsg(text) {
+const d=document.createElement('div'); d.className='chat-msg user';
+d.innerHTML='<div class="chat-icon">👤</div><div class="chat-bubble"></div>';
+d.querySelector('.chat-bubble').textContent=text;
+chatMsgs.appendChild(d); chatMsgs.scrollTop=chatMsgs.scrollHeight;
+}
+function showTyping() {
+const d=document.createElement('div'); d.className='chat-msg bot'; d.id='typingInd';
+d.innerHTML='<div class="chat-icon">🤖</div><div class="chat-bubble" style="padding:6px
+12px"><div class="chat-typing"><span></span><span></span><span></span></div></div>';
+chatMsgs.appendChild(d); chatMsgs.scrollTop=chatMsgs.scrollHeight;
+}
+function removeTyping() { const e=document.getElementById('typingInd'); if(e) e.remove(); }
+function autoGreet() {
+if (greeted) return; greeted=true;
+openChat(); showTyping();
+setTimeout(() => {
+removeTyping();
+addBotMsg("👋 Welcome to PSS Trust VMS!");
+showTyping();
+setTimeout(() => {
+removeTyping();
+addBotMsg("I'm your upgraded VMS Assistant 🤖\n\nNew this version:\n✨ I can create
+vouchers step-by-step!\n📋 Ask me to show last 5 vouchers\n📊 Get record counts &
+totals\n\nJust type a question or tap a quick button below!");
+}, 1000);
+}, 900);
+}
+const mainPageEl = document.getElementById('mainPage');
+new MutationObserver(() => {
+if (mainPageEl.style.display !== 'none' && mainPageEl.style.display !== '')
+setTimeout(autoGreet, 900);
+}).observe(mainPageEl, { attributes: true, attributeFilter: ['style'] });
+// Quick chips
+document.querySelectorAll('.quick-chip').forEach(c => {
+c.onclick = () => { handleInput(c.dataset.q); };
+});
+function handleGuideReply(text) {
+const step = guideSteps[guideStep];
+// Special handling
+if (step.key === 'voucherDate' && /today/i.test(text)) {
+guideData[step.key] = new Date().toISOString().slice(0,10);
+} else if (step.key === 'amount') {
+const n = parseInt(text.replace(/[^\d]/g,''));
+if (!n) { addBotMsg('Please enter a valid number for the amount.'); return; }
+guideData[step.key] = String(n);
+} else {
+guideData[step.key] = text.trim();
+}
+guideStep++;
+if (guideStep < guideSteps.length) {
+addBotMsg(`Got it! ✅\n\n${guideSteps[guideStep].q}`);
+} else {
+// Fill the form
+guideMode = false; guideStep = 0;
+const form = document.getElementById('voucherForm');
+for (const [k,v] of Object.entries(guideData)) {
+const el = form.querySelector(`[name="${k}"]`);
+if (el) el.value = v;
+}
+// Trigger amount to words
+const amtEl = form.querySelector('[name="amount"]');
+if (amtEl) amtEl.dispatchEvent(new Event('input'));
+// Switch to voucher tab
+document.querySelector('[data-tab="voucherTab"]').click();
+addBotMsg('🎉 All details collected!\n\nI\'ve pre-filled the voucher form for you. Please
+review the details, then click Submit to save the voucher. You can edit any field before
+submitting!');
+guideData = {};
+}
+}
+function getBotReply(input) {
+const q = input.toLowerCase().trim();
+if (guideMode) { handleGuideReply(input); return null; }
+// Guided create
+if (/guide me|create.*for me|make.*voucher|help.*create|step.*step|fill.*form/.test(q)) {
+guideMode = true; guideStep = 0; guideData = {};
+return `Sure! Let's create a voucher together. I'll ask you step-by-step
+📝\n\n${guideSteps[0].q}`;
+}
+// Show last 5
+if (/last.*(5|five)|recent.*voucher|latest.*voucher|show.*record/.test(q)) {
+const last5 = records.slice(-5).reverse();
+if (!last5.length) return '📋 No vouchers found yet. Create your first one!';
+const list = last5.map((r,i) => `${i+1}. ${r.voucherNo} —
+₹${parseFloat(r.amount||0).toLocaleString('en-IN')} — ${r.paidTo} (${r.voucherDate||'?'})
+[${r.status||'?'}]`).join('\n');
+return `📋 Last ${last5.length} voucher(s):\n\n${list}`;
+}
+// Count
+if (/how many|count|total.*record|number.*record/.test(q)) {
+const total = records.length;
+const totalAmt = records.reduce((s,r) => s + (parseFloat(r.amount)||0), 0);
+return `📊 Records: ${total} voucher${total!==1?'s':''}\n💰 Total Amount:
+₹${totalAmt.toLocaleString('en-IN')}\n\nUse the Search box or filters to narrow down records.`;
+}
+// Login
+if (/login|password|credential|username|sign.?in/.test(q)) {
+return "🔐 Login Credentials:\n\n👑 Admin — admin / 1234 (full access)\n📊 Accountant —
+accountant / acct2024 (create, no delete)\n👁 Viewer — viewer / view2024 (view only)\n\nYou
+can change your password using the 🔑 button in the top bar.";
+}
+// PDF
+if (/pdf|download|print/.test(q)) {
+return "📄 Download PDF:\n\n1. Go to the Vouchers tab\n2. Click the blue Voucher No. link
+in the records table\n3. PDF downloads instantly!\n\nFor BULK download: Click 'Bulk PDF ZIP'
+button to get all vouchers as a .zip file.";
+}
+// Export
+if (/excel|export|xlsx/.test(q)) {
+return "📊 Export Records:\n\nClick 'Export Excel' in the Vouchers tab.\n• If filters are active,
+you'll be asked whether to export filtered records only\n• Use Ctrl+E shortcut for quick
+export\n\nTip: Export regularly for backup!";
+}
+// Dark mode
+if (/dark|light|theme|mode/.test(q)) {
+return "🌙 Toggle Dark/Light Mode:\n\nClick the 🌙/☀️ button in the top bar. Your
+preference is saved automatically.";
+}
+// Keyboard shortcuts
+if (/shortcut|keyboard|ctrl|hotkey/.test(q)) {
+return "⌨️ Keyboard Shortcuts:\n\nCtrl+S — Submit voucher form\nCtrl+E — Export to
+Excel\n\nWorks from anywhere on the page!";
+}
+// Status
+if (/status|draft|pending|approv|workflow/.test(q)) {
+return "📋 Voucher Status Workflow:\n\n📝 Draft — Work in progress\n⏳ Pending —
+Awaiting approval\n✅ Approved — Fully authorized\n\nSelect status in the form before
+submitting. You can filter records by status using the Status dropdown in the Records panel.";
+}
+// Dashboard
+if (/dashboard|chart|graph|analytic|statistic/.test(q)) {
+return "📊 Dashboard Features:\n\n• Summary cards: Total vouchers, total amount, this
+month's count, approved count\n• Bar chart: Monthly spending over last 6 months\n• Pie chart:
+Payment mode breakdown (Online/Cash/Cheque)\n\nClick the 'Dashboard' tab to view!";
+}
+// Session
+if (/session|timeout|expire|time.*out/.test(q)) {
+return "⏰ Session Timeout:\n\nYour session auto-expires after 30 minutes of inactivity. A
+warning toast appears when 5 minutes remain.\n\nAny mouse movement, click, or keypress
+resets the timer.";
+}
+// Duplicate
+if (/duplic|copy.*voucher|duplicate/.test(q)) {
+return "📋 Duplicate a Voucher:\n\nClick the purple 'Dup' button next to any record in the
+table. This copies all fields to the form (except Voucher No.). Change the Voucher No. and
+submit!";
+}
+// Roles
+if (/role|permission|admin|accountant|viewer|access/.test(q)) {
+return "🔐 User Roles & Permissions:\n\n👑 Admin — Full access (create, delete,
+export)\n📊 Accountant — Can create vouchers, cannot delete\n👁 Viewer — Can only view
+and export records\n\nUse the quick login chips on the login page to switch roles.";
+}
+// Help
+if (/help|what.*can|feature/.test(q)) {
+return "🤖 What I can help with:\n\n📝 Create vouchers step-by-step\n📋 Show last 5
+vouchers\n📊 Record count & totals\n📄 PDF download instructions\n📊 Excel export help\n🔐
+Login & roles\n⌨️ Keyboard shortcuts\n🌙 Dark mode toggle\n📋 Voucher status workflow\n⏰
+Session timeout info\n\nJust ask naturally!";
+}
+// PSS Trust
+if (/pss|trust|organisation|about|potukuchi|contact/.test(q)) {
+return "🏛️ PSS Trust:\n\nPotukuchi Somasundara Social Welfare and Charitable
+Trust\n\n📍 Office #2530/79, Near Water Tank, Matrusreenagar, Miyapur, Hyderabad - 500049,
+Telangana\n📧 chairman@psstrust.org\n📞 040-42414207\n📱 9246106332 / 9346206332";
+}
+return "I'm not sure about that. Here's what I can help with:\n\n• 🤖 Type 'guide me' to create
+a voucher step-by-step\n• 📋 'Last 5 vouchers' to see recent records\n• 📊 'How many records'
+for a count\n• 📄 PDF download, Excel export, login help\n• ⌨️ Keyboard shortcuts, dark mode,
+roles\n\nJust ask!";
+}
+function handleInput(text) {
+if (!text) return;
+addUserMsg(text);
+if (guideMode) {
+handleGuideReply(text);
+return;
+}
+showTyping();
+setTimeout(() => {
+removeTyping();
+const reply = getBotReply(text);
+if (reply) addBotMsg(reply);
+chatSendBtn.disabled = false;
+chatInput.focus();
+}, 500);
+}
+function sendMessage() {
+const text = chatInput.value.trim();
+if (!text) return;
+chatInput.value = '';
+chatInput.style.height = 'auto';
+chatSendBtn.disabled = true;
+handleInput(text);
+chatSendBtn.disabled = false;
+}
+chatSendBtn.onclick = sendMessage;
+chatInput.addEventListener('keydown', e => {
+if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+chatInput.addEventListener('input', () => {
+chatInput.style.height='auto';
+chatInput.style.height=Math.min(chatInput.scrollHeight,90)+'px';
+});
+})();
+// Initial render
+render();
+</script>
+</body>
+</html>
